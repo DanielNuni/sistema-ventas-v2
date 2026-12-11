@@ -1,0 +1,262 @@
+/* ============================================================
+   src/app/globals.css  -  Estilos globales del sistema
+
+   Cómo está organizado:
+     1) base        -> aspecto de la página y del teclado (foco)
+     2) components  -> clases propias reutilizables: .hoja, .btn-*, .input,
+                       .insignia-*, .ticket (la boleta), .puntos...
+     3) movimiento  -> reglas para quien pide "reducir movimiento"
+
+   Tailwind se escribe como clases en el HTML (ej: "p-4 bg-papel").
+   Aquí solo van las combinaciones que se repiten en muchas pantallas.
+   ============================================================ */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---------- 1) BASE ---------- */
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-meson font-sans text-base text-ink antialiased;
+  }
+
+  /* Los títulos usan la tipografía condensada */
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+  }
+
+  /* Anillo de foco visible al navegar con teclado */
+  :focus-visible {
+    outline: 2px solid theme('colors.ink.DEFAULT');
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: theme('colors.cartel.DEFAULT');
+    color: theme('colors.ink.DEFAULT');
+  }
+
+  /* Campos numéricos sin las flechitas (estorban al escribir en el celular) */
+  input[type='number'] {
+    -moz-appearance: textfield;
+  }
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  /* Al imprimir la boleta: fondo blanco */
+  @media print {
+    body {
+      background: #fff;
+    }
+  }
+}
+
+/* ---------- 2) COMPONENTES ---------- */
+@layer components {
+  /* Hoja de papel: contenedor plano con borde fino (sin sombra) */
+  .hoja,
+  .tarjeta {
+    @apply rounded-md border border-ink/20 bg-papel p-4 sm:p-5;
+  }
+
+  /* Subtítulo de sección */
+  .titulo-seccion {
+    @apply font-display text-2xl font-semibold leading-tight;
+  }
+
+  /* Cifras con ancho fijo: los montos no "bailan" al cambiar */
+  .num {
+    @apply tabular-nums;
+  }
+
+  /* ----- Botones -----
+     min-h-11 = 44 px: tamaño cómodo para el dedo.
+     Al presionar se hunden un poco (scale 0.97): confirma que se tocó. */
+  .btn {
+    @apply inline-flex min-h-11 select-none items-center justify-center gap-2 rounded-md px-4 text-[15px] font-semibold leading-none disabled:cursor-not-allowed disabled:opacity-50;
+    transition:
+      transform 120ms theme('transitionTimingFunction.salida'),
+      background-color 150ms theme('transitionTimingFunction.salida'),
+      border-color 150ms theme('transitionTimingFunction.salida'),
+      box-shadow 120ms theme('transitionTimingFunction.salida');
+  }
+  .btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  /* Principal: amarillo cartel, con una "base" que se aplasta al presionar */
+  .btn-primario {
+    @apply btn border border-ink bg-cartel text-ink hover:bg-cartel-fuerte;
+    box-shadow: 0 2px 0 theme('colors.ink.DEFAULT');
+  }
+  .btn-primario:active:not(:disabled) {
+    transform: translateY(1px) scale(0.98);
+    box-shadow: 0 1px 0 theme('colors.ink.DEFAULT');
+  }
+
+  .btn-secundario {
+    @apply btn border border-ink/30 bg-papel text-ink hover:border-ink/60 hover:bg-white;
+  }
+
+  .btn-peligro {
+    @apply btn border border-sello bg-sello text-white hover:bg-[#971F18];
+  }
+
+  .btn-chico {
+    @apply min-h-9 px-3 text-sm;
+  }
+
+  /* ----- Formularios ----- */
+  .etiqueta {
+    @apply mb-1 block text-sm font-medium text-ink;
+  }
+
+  /* text-base = 16 px: evita que el iPhone haga zoom al escribir */
+  .input {
+    @apply min-h-11 w-full rounded-md border border-ink/30 bg-white px-3 text-base text-ink placeholder:text-ink-soft/70 focus:border-ink focus:outline-none focus:ring-2 focus:ring-cartel;
+  }
+
+  /* ----- Etiquetas de estado: rectas, como cartelitos (no píldoras) ----- */
+  .insignia {
+    @apply inline-block rounded-[3px] px-1.5 py-0.5 text-xs font-semibold leading-snug;
+  }
+  .insignia-verde {
+    @apply insignia bg-caja/10 text-caja;
+  }
+  .insignia-roja {
+    @apply insignia bg-sello/10 text-sello;
+  }
+  .insignia-gris {
+    @apply insignia bg-ink/10 text-ink;
+  }
+  /* "Resaltador": para lo que necesita atención (stock bajo, rol admin) */
+  .insignia-ambar {
+    @apply insignia bg-cartel text-ink;
+  }
+
+  /* ----- La boleta (ticket) -----
+     Es el elemento distintivo del sistema: papel blanco con borde inferior dentado.
+     El diente se dibuja con un dibujo SVG que se repite (::after). */
+  .ticket {
+    position: relative;
+    background: #fff;
+    /* drop-shadow sigue la forma real del papel, incluidos los dientes */
+    filter: drop-shadow(0 1px 0 rgb(22 35 59 / 0.12)) drop-shadow(0 12px 14px rgb(22 35 59 / 0.1));
+  }
+  .ticket::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% - 1px);
+    height: 9px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='9' viewBox='0 0 16 9'%3E%3Cpath d='M0 0h16L8 9z' fill='%23fff'/%3E%3C/svg%3E");
+    background-size: 16px 9px;
+    background-repeat: repeat-x;
+  }
+  @media print {
+    .ticket {
+      filter: none;
+    }
+  }
+
+  /* Línea de puntos entre el nombre y el precio (como en una boleta real) */
+  .puntos {
+    flex: 1 1 auto;
+    min-width: 12px;
+    margin: 0 4px;
+    border-bottom: 2px dotted rgb(22 35 59 / 0.3);
+    transform: translateY(-4px);
+  }
+
+  /* Sello de goma "ANULADA" que se estampa sobre la boleta */
+  .sello-anulada {
+    @apply pointer-events-none absolute left-1/2 top-[58%] rounded-md border-[3px] border-sello px-4 py-0.5 font-display text-5xl font-bold tracking-wider text-sello opacity-80;
+    transform: translate(-50%, -50%) rotate(-9deg);
+    mix-blend-mode: multiply;
+  }
+
+  /* ----- Ventana emergente (Modal) -----
+     Celular: panel que sube desde abajo.  Computadora: aparece al centro con un
+     pequeño escalado (nunca desde 0: nada en la vida aparece de la nada).
+     La salida es más rápida que la entrada: el sistema responde, el usuario decide. */
+  .modal-fondo {
+    opacity: 0;
+    transition: opacity 180ms theme('transitionTimingFunction.salida');
+  }
+  .modal-fondo[data-estado='abierto'] {
+    opacity: 1;
+  }
+  .modal-fondo[data-estado='cerrando'] {
+    opacity: 0;
+    transition-duration: 140ms;
+  }
+
+  .modal-panel {
+    transform: translateY(100%);
+    transition: transform 280ms theme('transitionTimingFunction.cajon');
+  }
+  .modal-panel[data-estado='abierto'] {
+    transform: translateY(0);
+  }
+  .modal-panel[data-estado='cerrando'] {
+    transform: translateY(100%);
+    transition-duration: 170ms;
+  }
+
+  @media (min-width: 640px) {
+    .modal-panel {
+      transform: scale(0.96);
+      opacity: 0;
+      transition:
+        transform 200ms theme('transitionTimingFunction.salida'),
+        opacity 200ms theme('transitionTimingFunction.salida');
+    }
+    .modal-panel[data-estado='abierto'] {
+      transform: none;
+      opacity: 1;
+    }
+    .modal-panel[data-estado='cerrando'] {
+      transform: scale(0.97);
+      opacity: 0;
+      transition-duration: 140ms;
+    }
+  }
+}
+
+/* ---------- 3) REDUCIR MOVIMIENTO ----------
+   Si la persona pidió menos movimiento en su sistema, se quitan los
+   desplazamientos y escalados; solo quedan los cambios de opacidad y color. */
+@media (prefers-reduced-motion: reduce) {
+  .btn:active:not(:disabled),
+  .btn-primario:active:not(:disabled) {
+    transform: none;
+  }
+  .modal-panel,
+  .modal-panel[data-estado='abierto'],
+  .modal-panel[data-estado='cerrando'] {
+    transform: none;
+    transition: opacity 150ms linear;
+  }
+  .modal-panel {
+    opacity: 0;
+  }
+  .modal-panel[data-estado='abierto'] {
+    opacity: 1;
+  }
+  .modal-panel[data-estado='cerrando'] {
+    opacity: 0;
+  }
+  * {
+    scroll-behavior: auto !important;
+  }
+}

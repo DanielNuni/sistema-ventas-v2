@@ -1,0 +1,54 @@
+# ============================================================
+#  docker-compose.yml
+#  Levanta los DOS contenedores del sistema con un solo comando:
+#
+#      docker compose up --build
+#
+#  1) db  -> base de datos PostgreSQL
+#  2) app -> la aplicación Next.js (pantallas + API)
+# ============================================================
+
+services:
+  # ---------- Contenedor 1: Base de datos ----------
+  db:
+    image: postgres:16-alpine
+    container_name: ventas_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ventas_user
+      POSTGRES_PASSWORD: ventas_pass
+      POSTGRES_DB: ventas
+    ports:
+      # Puerto de tu PC : puerto del contenedor.
+      # Con este puerto te conectas desde DBeaver (localhost:5432).
+      - "5432:5432"
+    volumes:
+      # Guarda los datos aunque apagues el contenedor
+      - ventas_datos:/var/lib/postgresql/data
+      # Al crear la base por primera vez, ejecuta este script (tablas + datos de ejemplo)
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      # Docker consulta a Postgres hasta que esté listo para recibir conexiones
+      test: ["CMD-SHELL", "pg_isready -U ventas_user -d ventas"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ---------- Contenedor 2: Aplicación web ----------
+  app:
+    build: .
+    container_name: ventas_app
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      # "db" es el nombre del servicio de arriba: dentro de Docker se usa ese nombre en lugar de "localhost"
+      DATABASE_URL: postgres://ventas_user:ventas_pass@db:5432/ventas
+      # Clave secreta para firmar las sesiones. CÁMBIALA por un texto largo y propio.
+      JWT_SECRET: cambia-esta-clave-por-un-texto-largo-y-secreto
+    depends_on:
+      db:
+        condition: service_healthy   # la app espera a que la base esté lista
+
+volumes:
+  ventas_datos:
